@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>아로니스 로또분석기</title>
+<style>
+  :root {
+    --ground: #F6F7F9;
+    --card: #FFFFFF;
+    --fill: #F1F3F6;
+    --text: #111214;
+    --quiet: #6B7078;
+    --faint: #9AA0A8;
+    --key: #111214;
+    --on-key: #FFFFFF;
+    --ok: #15803D;
+    --ok-bg: #DCFCE7;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ground: #101114;
+      --card: #1B1D22;
+      --fill: rgb(255 255 255 / .08);
+      --text: #F4F5F7;
+      --quiet: #A9AEB8;
+      --faint: #757B87;
+      --key: #F4F5F7;
+      --on-key: #111214;
+      --ok: #4ADE80;
+      --ok-bg: rgb(74 222 128 / .14);
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--ground);
+    color: var(--text);
+    font-family: Pretendard, -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+    font-variant-numeric: tabular-nums;
+    word-break: keep-all;
+    overflow-wrap: break-word;
+    -webkit-tap-highlight-color: transparent;
+    padding: 16px 16px calc(28px + env(safe-area-inset-bottom));
+  }
+  .wrap {
+    max-width: 720px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .card {
+    background: var(--card);
+    border-radius: 20px;
+    padding: 20px;
+  }
+  .hero {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .hero-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  h1 {
+    margin: 0;
+    font-size: 24px;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+  .sub {
+    margin: 4px 0 0;
+    font-size: 13px;
+    color: var(--quiet);
+  }
+  .badge {
+    flex-shrink: 0;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ok);
+    background: var(--ok-bg);
+    padding: 6px 10px;
+    border-radius: 999px;
+  }
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .stat {
+    background: var(--fill);
+    border-radius: 12px;
+    padding: 10px 12px;
+  }
+  .stat-k {
+    font-size: 12px;
+    color: var(--quiet);
+  }
+  .stat-v {
+    margin-top: 2px;
+    font-size: 16px;
+    font-weight: 700;
+  }
+  .actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  button {
+    appearance: none;
+    border: 0;
+    border-radius: 12px;
+    min-height: 46px;
+    padding: 0 14px;
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 120ms ease-out, opacity 120ms ease-out;
+  }
+  button:active { transform: scale(.97); }
+  .btn-main {
+    background: var(--key);
+    color: var(--on-key);
+  }
+  .btn-sub {
+    background: var(--fill);
+    color: var(--text);
+  }
+  .sec-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+  .sec-title {
+    font-size: 17px;
+    font-weight: 700;
+    margin: 0;
+  }
+  .sec-meta {
+    font-size: 12px;
+    color: var(--quiet);
+  }
+  .list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: var(--fill);
+    border-radius: 12px;
+    padding: 10px 12px;
+    min-height: 48px;
+  }
+  .row-idx {
+    width: 34px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--quiet);
+    flex-shrink: 0;
+  }
+  .balls {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    flex: 1;
+    min-width: 0;
+  }
+  .ball {
+    width: 32px;
+    height: 32px;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    font-weight: 700;
+    color: #FFFFFF;
+    flex-shrink: 0;
+  }
+  .b-y { background: #EAB308; color: #111214; }
+  .b-b { background: #2563EB; }
+  .b-r { background: #DC2626; }
+  .b-g { background: #64748B; }
+  .b-e { background: #16A34A; }
+  .row-info {
+    font-size: 12px;
+    color: var(--quiet);
+    flex-shrink: 0;
+    text-align: right;
+  }
+  .draw-row {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    background: var(--fill);
+    border-radius: 12px;
+    padding: 12px;
+  }
+  .draw-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 13px;
+  }
+  .draw-round { font-weight: 700; }
+  .draw-date { color: var(--quiet); font-size: 12px; }
+  .plus {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--quiet);
+    margin: 0 2px;
+  }
+  .more-btn {
+    width: 100%;
+    margin-top: 10px;
+    background: var(--fill);
+    color: var(--text);
+    min-height: 44px;
+    font-size: 14px;
+  }
+  .note {
+    font-size: 12px;
+    color: var(--quiet);
+    line-height: 1.5;
+    margin: 0;
+  }
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(20px + env(safe-area-inset-bottom));
+    transform: translate(-50%, 16px);
+    background: var(--key);
+    color: var(--on-key);
+    padding: 10px 16px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    opacity: 0;
+    pointer-events: none;
+    transition: transform 160ms ease-out, opacity 160ms ease-out;
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+  @media (max-width: 420px) {
+    .ball { width: 29px; height: 29px; font-size: 12px; }
+    .row-info { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <section class="card hero">
+    <div>
+      <h1>아로니스 로또분석기</h1>
+      <p class="sub" id="roundLabel">제1,256회 추천 조합 · 12/26(토) 추첨</p>
+    </div>
+
+    <div class="actions">
+      <button class="btn-main" id="btnGen">새 조합 뽑기</button>
+      <button class="btn-sub" id="btnCopy">복사용 텍스트 보기</button>
+    </div>
+    <div id="copyBox" style="display:none; background:var(--fill); border-radius:12px; padding:12px;">
+      <div style="font-size:12px; color:var(--quiet); margin-bottom:6px;">길게 눌러 전체 선택 후 복사하세요</div>
+      <pre id="copyPre" style="margin:0; font-family:inherit; font-size:13px; line-height:1.55; white-space:pre-wrap; user-select:all; -webkit-user-select:all;"></pre>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="sec-head">
+      <h2 class="sec-title">이번 주 추천 10조합</h2>
+      <span class="sec-meta" id="genTime"></span>
+    </div>
+    <div class="list" id="picksList"></div>
+  </section>
+
+  <section class="card">
+    <div class="sec-head">
+      <h2 class="sec-title">최근 당첨번호</h2>
+      <span class="sec-meta">동행복권 기준</span>
+    </div>
+    <div class="list" id="drawsList"></div>
+    <button class="more-btn" id="btnMore">최근 20회차 전체 보기</button>
+  </section>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const TARGET_ROUND = 1256;
+const STORAGE_KEY = "aronis_lotto_picks_1256";
+const BETAS = [-0.034367, 0.060100, -0.024911, 0.002567, -0.090868, -0.010196, 0.014399, 0.004600, -0.290503, 0.024103];
+const INITIAL_PICKS = [
+  [22,23,28,29,39,45], [11,25,30,40,43,44], [10,13,15,25,28,36], [16,18,26,29,30,31], [12,13,18,24,27,32],
+  [3,4,7,9,15,35], [6,20,21,23,33,34], [5,8,37,40,41,42], [2,19,22,24,26,38], [1,14,17,20,27,31]
+];
+const RECENT_DRAWS = [
+  {r:1255,d:"2026-12-19",n:[4,14,16,23,31,45],b:27},
+  {r:1254,d:"2026-12-12",n:[24,33,36,39,41,43],b:23},
+  {r:1253,d:"2026-12-05",n:[6,12,16,20,32,41],b:18},
+  {r:1252,d:"2026-11-28",n:[9,19,23,28,33,44],b:43},
+  {r:1251,d:"2026-11-21",n:[14,18,19,29,40,45],b:1},
+  {r:1250,d:"2026-11-14",n:[1,5,18,23,27,28],b:8},
+  {r:1249,d:"2026-11-07",n:[2,11,16,25,34,35],b:14},
+  {r:1248,d:"2026-10-31",n:[16,18,27,36,38,42],b:22},
+  {r:1247,d:"2026-10-24",n:[8,14,21,22,42,45],b:24},
+  {r:1246,d:"2026-10-17",n:[16,22,23,24,27,28],b:6},
+  {r:1245,d:"2026-10-10",n:[4,5,25,28,32,42],b:12},
+  {r:1244,d:"2026-10-03",n:[1,13,18,26,34,38],b:25},
+  {r:1243,d:"2026-09-26",n:[9,18,24,38,43,44],b:35},
+  {r:1242,d:"2026-09-19",n:[2,4,10,16,31,41],b:9},
+  {r:1241,d:"2026-09-12",n:[7,13,16,23,24,43],b:9},
+  {r:1240,d:"2026-09-05",n:[11,13,19,20,31,44],b:27},
+  {r:1239,d:"2026-08-29",n:[11,13,22,32,33,36],b:8},
+  {r:1238,d:"2026-08-22",n:[2,13,18,32,38,42],b:22},
+  {r:1237,d:"2026-08-15",n:[10,20,23,34,37,40],b:36},
+  {r:1236,d:"2026-08-08",n:[12,18,21,29,34,38],b:10}
+];
+
+function ballClass(n) {
+  if (n <= 10) return "b-y";
+  if (n <= 20) return "b-b";
+  if (n <= 30) return "b-r";
+  if (n <= 40) return "b-g";
+  return "b-e";
+}
+
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+function popScore(lines) {
+  let total = 0;
+  for (const line of lines) {
+    const L = line.map(x => x - 1).sort((a, b) => a - b);
+    let f0=0, f1=0, f2=0, f3=0, f5=0, f6=0, f9=0, sum=0;
+    const blocks = [0,0,0,0,0];
+    const diffs = new Set();
+    for (let i = 0; i < 6; i++) {
+      const v = L[i];
+      if (v <= 30) f0++;
+      if (v <= 11) f1++;
+      if (v <= 21) f9++;
+      if (v % 5 === 4) f5++;
+      blocks[Math.floor(v / 9)]++;
+      sum += v + 1;
+      if (i > 0 && L[i] - L[i-1] === 1) f2++;
+      for (let j = i + 1; j < 6; j++) {
+        diffs.add(L[j] - L[i]);
+        if (L[i] % 10 === L[j] % 10) f6++;
+        for (let k = j + 1; k < 6; k++) {
+          if (L[k] - L[j] === L[j] - L[i]) f3++;
+        }
+      }
+    }
+    const f4 = Math.max(...blocks);
+    const f7 = Math.abs(sum - 138) / 32.0;
+    const f8 = (diffs.size - 5) / 10.0;
+    const feats = [f0, f1, f2, f3, f4, f5, f6, f7, f8, f9];
+    for (let i = 0; i < 10; i++) total += feats[i] * BETAS[i];
+  }
+  return total / lines.length;
+}
+
+function makeOrthoV2() {
+  const w = new Array(45).fill(0);
+  for (let i = 0; i < 45; i++) {
+    if (i <= 30) w[i] += BETAS[0];
+    if (i <= 11) w[i] += BETAS[1];
+    if (i <= 21) w[i] += BETAS[9];
+    if (i % 5 === 4) w[i] += BETAS[5];
+    w[i] += (Math.random() - 0.5) * 0.015;
+  }
+  const idx = Array.from({length: 45}, (_, i) => i).sort((a, b) => w[a] - w[b]);
+  const doubled = idx.slice(0, 15).map(x => x + 1);
+  const doubledSet = new Set(doubled);
+  const singlesBase = Array.from({length: 45}, (_, i) => i + 1).filter(x => !doubledSet.has(x));
+  const allEdges = [];
+  for (let i = 0; i < 10; i++) for (let j = i + 1; j < 10; j++) allEdges.push([i, j]);
+
+  let best = null, bsc = 1e18;
+  for (let t = 0; t < 40; t++) {
+    let ei;
+    while (true) {
+      const pool = shuffle(Array.from({length: 45}, (_, i) => i)).slice(0, 15);
+      const deg = new Array(10).fill(0);
+      for (const k of pool) { deg[allEdges[k][0]]++; deg[allEdges[k][1]]++; }
+      if (Math.max(...deg) <= 5) { ei = pool; break; }
+    }
+    const dperm = shuffle([...doubled]);
+    const lines = Array.from({length: 10}, () => []);
+    for (let p = 0; p < 15; p++) {
+      const [i, j] = allEdges[ei[p]];
+      lines[i].push(dperm[p]);
+      lines[j].push(dperm[p]);
+    }
+    const singles = shuffle([...singlesBase]);
+    let ptr = 0;
+    for (let i = 0; i < 10; i++) {
+      const need = 6 - lines[i].length;
+      for (let k = 0; k < need; k++) lines[i].push(singles[ptr++]);
+      lines[i].sort((a, b) => a - b);
+    }
+    const sc = popScore(lines);
+    if (sc < bsc) { bsc = sc; best = lines; }
+  }
+  return best;
+}
+
+function analyzePicks(picks) {
+  const s = new Set();
+  for (const l of picks) for (const n of l) s.add(n);
+  let maxOvl = 0;
+  for (let i = 0; i < picks.length; i++) {
+    for (let j = i + 1; j < picks.length; j++) {
+      const a = new Set(picks[i]);
+      let ov = 0;
+      for (const n of picks[j]) if (a.has(n)) ov++;
+      if (ov > maxOvl) maxOvl = ov;
+    }
+  }
+  return { cov: s.size, maxOvl };
+}
+
+function renderPicks(picks, stamp) {
+  document.getElementById("genTime").textContent = stamp || "확정 추천";
+
+  const root = document.getElementById("picksList");
+  root.innerHTML = "";
+  picks.forEach((line, idx) => {
+    const odd = line.filter(n => n % 2 === 1).length;
+    const sum = line.reduce((a, b) => a + b, 0);
+    const row = document.createElement("div");
+    row.className = "row";
+    row.innerHTML = `
+      <span class="row-idx">${idx + 1}번</span>
+      <div class="balls">${line.map(n => `<span class="ball ${ballClass(n)}">${n}</span>`).join("")}</div>
+      <span class="row-info">합 ${sum}<br>${odd}:${6-odd}</span>
+    `;
+    root.appendChild(row);
+  });
+}
+
+let showAllDraws = false;
+function renderDraws() {
+  const root = document.getElementById("drawsList");
+  const list = showAllDraws ? RECENT_DRAWS : RECENT_DRAWS.slice(0, 5);
+  root.innerHTML = list.map(item => `
+    <div class="draw-row">
+      <div class="draw-head">
+        <span class="draw-round">제${item.r.toLocaleString()}회</span>
+        <span class="draw-date">${item.d}</span>
+      </div>
+      <div class="balls">
+        ${item.n.map(n => `<span class="ball ${ballClass(n)}">${n}</span>`).join("")}
+        <span class="plus">+</span>
+        <span class="ball ${ballClass(item.b)}">${item.b}</span>
+      </div>
+    </div>
+  `).join("");
+  document.getElementById("btnMore").textContent = showAllDraws ? "최근 5회차만 보기" : "최근 20회차 전체 보기";
+}
+
+function showToast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  setTimeout(() => el.classList.remove("show"), 1800);
+}
+
+let currentPicks = INITIAL_PICKS;
+let currentStamp = "기본 확정안";
+try {
+  const saved = localStorage.getItem(STORAGE_KEY);
+  if (saved) {
+    const parsed = JSON.parse(saved);
+    if (Array.isArray(parsed.picks) && parsed.picks.length === 10) {
+      currentPicks = parsed.picks;
+      currentStamp = parsed.stamp || "저장된 조합";
+    }
+  }
+} catch (e) {}
+
+renderPicks(currentPicks, currentStamp);
+renderDraws();
+
+document.getElementById("btnGen").addEventListener("click", () => {
+  currentPicks = makeOrthoV2();
+  const now = new Date();
+  const hh = String(now.getHours()).padStart(2, "0");
+  const mm = String(now.getMinutes()).padStart(2, "0");
+  currentStamp = `${hh}:${mm} 생성`;
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ picks: currentPicks, stamp: currentStamp }));
+  } catch (e) {}
+  renderPicks(currentPicks, currentStamp);
+  showToast("새 10조합을 뽑았어요");
+});
+
+document.getElementById("btnCopy").addEventListener("click", () => {
+  const lines = currentPicks.map((l, i) => `${i + 1}번: ${l.join(", ")}`);
+  const text = `[제${TARGET_ROUND.toLocaleString()}회 아로니스 로또분석기]\n` + lines.join("\n");
+  const box = document.getElementById("copyBox");
+  const pre = document.getElementById("copyPre");
+  pre.textContent = text;
+  const open = box.style.display === "none";
+  box.style.display = open ? "block" : "none";
+  document.getElementById("btnCopy").textContent = open ? "복사창 닫기" : "복사용 텍스트 보기";
+  if (open) {
+    try {
+      const range = document.createRange();
+      range.selectNodeContents(pre);
+      const sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
+      document.execCommand("copy");
+      showToast("복사용 텍스트를 선택했어요");
+    } catch (e) {}
+  }
+});
+
+document.getElementById("btnMore").addEventListener("click", () => {
+  showAllDraws = !showAllDraws;
+  renderDraws();
+});
+</script>
+</body>
+</html>
